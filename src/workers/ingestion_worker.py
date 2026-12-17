@@ -15,7 +15,9 @@ from src.rag.ingest import ingest_document
 from src.rag.vector_store import delete_document
 
 LEASE_SECONDS = int(os.getenv("ATLASGPT_INGESTION_LEASE_SECONDS", "900"))
-HEARTBEAT_SECONDS = max(5, LEASE_SECONDS // 3)
+if LEASE_SECONDS < 15:
+    raise RuntimeError("ATLASGPT_INGESTION_LEASE_SECONDS must be at least 15.")
+HEARTBEAT_SECONDS = max(1, LEASE_SECONDS // 3)
 
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO").upper(),
@@ -84,8 +86,7 @@ def _process_job(job: dict) -> None:
             retry=job["attempts"] < 3,
         )
 
-        # A None status means this worker no longer owns the job. In
-        # particular, never clean up a file/vector set owned by a newer claim.
+        # Never clean up a file/vector set if a newer worker owns the job.
         if final_status == "failed":
             cleanup_failed_upload(job)
         elif final_status is None:
@@ -96,7 +97,7 @@ def _process_job(job: dict) -> None:
     heartbeat.join()
     completed = finish_ingestion_job(job["id"], job["lease_token"], chunks)
     if not completed:
-        logger.warning("Skipped stale-worker completion update: id=%s", job["id}")
+        logger.warning("Skipped stale-worker completion update: id=%s", job["id"])
         return
 
     logger.info(
