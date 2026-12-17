@@ -39,9 +39,22 @@ def init_job_db():
                 attempts INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
-                claimed_at TEXT
+                claimed_at TEXT,
+                lease_token TEXT
             )
         """)
+        # Existing databases predate lease ownership tokens. Add the column
+        # in place so deployment upgrades preserve every queued job.
+        columns = {
+            row["name"]
+            for row in connection.execute(
+                "PRAGMA table_info(ingestion_jobs)"
+            ).fetchall()
+        }
+        if "lease_token" not in columns:
+            connection.execute(
+                "ALTER TABLE ingestion_jobs ADD COLUMN lease_token TEXT"
+            )
         connection.execute("""
             CREATE INDEX IF NOT EXISTS idx_ingestion_jobs_status_created
             ON ingestion_jobs(status, created_at)
@@ -98,6 +111,7 @@ def claim_ingestion_job(lease_seconds: int = 900) -> dict | None:
                 SET status = 'failed',
                     error = 'Worker lease expired too many times.',
                     claimed_at = NULL,
+                    lease_token = NULL,
                     updated_at = ?
                 WHERE id = ? AND status = 'processing'
             """, (now.isoformat(), terminal_row["id"]))
@@ -110,6 +124,7 @@ def claim_ingestion_job(lease_seconds: int = 900) -> dict | None:
             SET status = 'queued',
                 error = 'Worker lease expired; job requeued.',
                 claimed_at = NULL,
+                lease_token = NULL,
                 updated_at = ?
             WHERE status = 'processing'
                 AND claimed_at < ?
@@ -124,28 +139,46 @@ def claim_ingestion_job(lease_seconds: int = 900) -> dict | None:
         """).fetchone()
         if row is None:
             return None
+
+        lease_token = uuid.uuid4().hex
         connection.execute("""
             UPDATE ingestion_jobs
             SET status = 'processing', attempts = attempts + 1,
-                claimed_at = ?, updated_at = ?
+                claimed_at = ?, lease_token = ?, updated_at = ?
             WHERE id = ? AND status = 'queued'
-        """, (now.isoformat(), now.isoformat(), row["id"]))
-        return dict(row)
+        """, (now.isoformat(), lease_token, now.isoformat(), row["id"]))
+        claimed_job = dict(row)
+        claimed_job["lease_token"] = lease_token
+        return claimed_job
 
 
-def finish_ingestion_job(job_id: str, chunks: int) -> None:
+def renew_ingestion_job(job_id: str, lease_token: str) -> bool:
+    """Renew a lease only while this worker still owns the job."""
     now = datetime.now(timezone.utc).isoformat()
     with _connect() as connection:
-        connection.execute("""
+        cursor = connection.execute("""
+            UPDATE ingestion_jobs
+            SET claimed_at = ?, updated_at = ?
+            WHERE id = ? AND status = 'processing' AND lease_token = ?
+        """, (now, now, job_id, lease_token))
+    return cursor.rowcount == 1
+
+
+def finish_ingestion_job(job_id: str, lease_token: str, chunks: int) -> bool:
+    now = datetime.now(timezone.utc).isoformat()
+    with _connect() as connection:
+        cursor = connection.execute("""
             UPDATE ingestion_jobs
             SET status = 'completed', chunks = ?, error = NULL,
-                claimed_at = NULL, updated_at = ?
-            WHERE id = ? AND status = 'processing'
-        """, (chunks, now, job_id))
+                claimed_at = NULL, lease_token = NULL, updated_at = ?
+            WHERE id = ? AND status = 'processing' AND lease_token = ?
+        """, (chunks, now, job_id, lease_token))
+    return cursor.rowcount == 1
 
 
 def fail_ingestion_job(
     job_id: str,
+    lease_token: str,
     error: str,
     retry: bool = False,
     max_attempts: int = 3,
@@ -153,15 +186,17 @@ def fail_ingestion_job(
     now = datetime.now(timezone.utc).isoformat()
     status = "queued" if retry else "failed"
     with _connect() as connection:
-        connection.execute("""
+        cursor = connection.execute("""
             UPDATE ingestion_jobs
             SET status = CASE
                     WHEN ? = 'queued' AND attempts < ? THEN 'queued'
                     ELSE 'failed'
                 END,
-                error = ?, claimed_at = NULL, updated_at = ?
-            WHERE id = ? AND status = 'processing'
-        """, (status, max_attempts, error[:500], now, job_id))
+                error = ?, claimed_at = NULL, lease_token = NULL, updated_at = ?
+            WHERE id = ? AND status = 'processing' AND lease_token = ?
+        """, (status, max_attempts, error[:500], now, job_id, lease_token))
+        if cursor.rowcount != 1:
+            return None
         row = connection.execute(
             "SELECT status FROM ingestion_jobs WHERE id = ?",
             (job_id,),
