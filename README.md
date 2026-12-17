@@ -1,218 +1,112 @@
-
 <div align="center">
 
 # AtlasGPT
 
-![Python](https://img.shields.io/badge/Python-3.13+-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![Ollama](https://img.shields.io/badge/LLM-Ollama-black?style=for-the-badge)
-![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
-![ChromaDB](https://img.shields.io/badge/Vector%20Database-ChromaDB-purple?style=for-the-badge)
+### Your knowledge. Your documents. Your AI workspace.
 
-### Your documents. Your AI. Your knowledge.
+**A document-grounded AI assistant with a web workspace, Telegram interface, and REST API — powered by Ollama and retrieval-augmented generation.**
 
-Atlas is a  AI assistant that lets users upload documents, ask questions about their content, and interact with a locally hosted language model through a browser interface, Telegram, or a REST API.
+<p>
+  <a href="https://github.com/chanura-madushan/AtlasGPT/actions"><img src="https://img.shields.io/github/actions/workflow/status/chanura-madushan/AtlasGPT/backend-tests.yml?branch=main&label=backend%20CI&logo=githubactions&logoColor=white" alt="Backend CI"></a>
+  <a href="https://github.com/chanura-madushan/AtlasGPT"><img src="https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white" alt="Python 3.13+"></a>
+  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI"></a>
+  <a href="https://ollama.com/"><img src="https://img.shields.io/badge/Inference-Ollama-black?logo=ollama&logoColor=white" alt="Ollama"></a>
+  <a href="https://www.chromadb.com/"><img src="https://img.shields.io/badge/Vector%20DB-ChromaDB-6B4EFF" alt="ChromaDB"></a>
+  <a href="https://github.com/chanura-madushan/AtlasGPT/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-See%20repository-lightgrey" alt="License"></a>
+</p>
 
-[Repository](https://github.com/chanura-madushan/AtlasGPT) · [Report a bug](https://github.com/chanura-madushan/AtlasGPT/issues)
+[Explore the code](https://github.com/chanura-madushan/AtlasGPT) · [Report an issue](https://github.com/chanura-madushan/AtlasGPT/issues) · [Request a feature](https://github.com/chanura-madushan/AtlasGPT/issues/new)
 
 </div>
 
 ---
 
-## Overview
+## What is AtlasGPT?
 
-**AtlasGPT** is an AI-powered document assistant built using Python, Ollama, and open-source technologies.
+AtlasGPT turns your own documents into a searchable knowledge base. Upload a PDF, TXT, or DOCX file, ask a question in plain language, and get a response grounded in retrieved document passages.
 
-It combines Retrieval-Augmented Generation (RAG) with conversation memory to help users interact with their own documents.
+It combines **Retrieval-Augmented Generation (RAG)**, local model inference through **Ollama**, persistent vector search, and conversation history. Use the browser workspace, Telegram bot, or authenticated API.
 
-Users can:
+> **Release status:** AtlasGPT is under active development. The repository contains the web app, API, Telegram integration, and asynchronous document-ingestion pipeline. Deployment hardening is ongoing. Do not treat the current code as a fully production-certified public service.
 
-- Upload PDF, TXT, and DOCX documents.
-- Ask questions about uploaded documents.
-- Retrieve relevant document passages using semantic search.
-- Maintain separate conversation histories.
-- Use the authenticated browser API for the web interface.
-- Interact through a Telegram bot.
-- Access functionality through an authenticated REST API.
+## At a glance
 
-AtlasGPT uses Ollama for local language model inference and ChromaDB for persistent vector storage.
-
-The project is designed to make document-based AI accessible while providing practical experience with LLMs, RAG, backend development, databases, and application security.
-
-> **Project status:** Backend development is ongoing. The repository includes browser authentication, conversation management, and persistent asynchronous ingestion. Production launch still requires external infrastructure, backups, monitoring, and workload validation.
-
-## Features
-
-| Feature | Description |
+| Capability | What it does |
 |---|---|
-| Local LLM inference | Generate responses using locally hosted Ollama models. |
-| Web authentication | Register, log in, and use browser sessions. |
-| Conversation management | List, view, and delete conversation histories. |
-| Telegram chatbot | Interact with AtlasGPT through Telegram. |
-| REST API | Access AtlasGPT through FastAPI. |
-| Document uploads | Upload PDF, TXT, and DOCX files. |
-| Document processing | Extract text and split documents into manageable chunks. |
-| Semantic search | Generate embeddings and retrieve relevant document passages. |
-| Vector storage | Store document embeddings persistently using ChromaDB. |
-| RAG | Generate answers using retrieved document context. |
-| Conversation memory | Maintain separate conversation histories. |
-| User isolation | Keep document retrieval and API data scoped to individual users. |
-| Conversation reset | Clear a user's stored conversation history through Telegram `/reset`. |
-| API authentication | Protect API endpoints using bearer API keys. |
-| Rate limiting | Limit authenticated API requests to 30 requests per user per 60 seconds. |
-| Credential revocation | Revoke an API credential through the REST API. |
-| Queued ingestion | Persist upload jobs and process them with a separate worker. |
-| Automated testing | Test core functionality using pytest. |
+| **Ask your documents** | Upload PDF, TXT, and DOCX files and query their contents. |
+| **Grounded answers** | Retrieve relevant passages before generating a response. |
+| **Local AI inference** | Run language and embedding models through Ollama. |
+| **Web workspace** | Register, log in, use guest access, chat, and manage documents and conversations. |
+| **Telegram interface** | Interact with the assistant through a Telegram bot. |
+| **Conversation history** | Keep conversations separate and retrieve previous messages. |
+| **Background ingestion** | Queue document processing and track job status. |
+| **Usage plans** | Apply configurable guest, free, and paid chat/upload limits. |
+| **Authenticated API** | Use the FastAPI endpoints from other clients and integrations. |
 
-## Architecture
-
-AtlasGPT separates its interface, API, conversation engine, document-processing pipeline, and storage systems.
+## Product flow
 
 ```mermaid
-flowchart TD
-    U[User] --> T[Telegram Bot]
-    U --> API[FastAPI]
-
-    T --> CE[Conversation Engine]
-    API --> AUTH[API Authentication]
-    AUTH --> CE
-
-    CE --> DB[(SQLite Conversation Database)]
-    CE --> RET[Document Retriever]
-
-    RET --> VS[(ChromaDB Vector Store)]
-    RET --> EMB[Embedding Model]
-    EMB --> O[Ollama]
-
-    CE --> LLM[Ollama LLM Client]
-    LLM --> Q[Qwen 2.5 3B]
-    Q --> LLM
-
-    LLM --> CE
-    CE --> T
-    CE --> API
-
-    T --> ING[Document Ingestion]
-    API --> ING
-
-    ING --> DL[Document Loader]
-    DL --> CH[Text Chunker]
-    CH --> EMB
-    EMB --> VS
+flowchart LR
+    U[You] --> W[Web workspace]
+    U --> T[Telegram]
+    U --> API[REST API]
+    W --> CORE[AtlasGPT API and conversation engine]
+    T --> CORE
+    API --> CORE
+    CORE --> RAG[Document retrieval]
+    RAG --> V[(ChromaDB)]
+    RAG --> LLM[Ollama]
+    LLM --> CORE
+    CORE --> DB[(SQLite)]
 ```
 
-### Document processing workflow
+### How document chat works
 
-1. A user uploads a supported document.
-2. AtlasGPT extracts its text.
-3. The extracted content is divided into smaller chunks.
-4. An embedding model converts the chunks into numerical vectors.
-5. ChromaDB stores the vectors and associated document metadata.
-6. When a user asks a question, AtlasGPT generates a query embedding.
-7. The retriever searches for relevant document chunks belonging to that user.
-8. Retrieved context is passed to the language model.
-9. Ollama generates an answer using the question, conversation history, and retrieved context.
+1. Upload a supported document.
+2. AtlasGPT extracts the text and splits it into chunks.
+3. The embedding model converts those chunks into vectors.
+4. ChromaDB stores the vectors with document metadata.
+5. Your question is embedded and matched against your stored document chunks.
+6. Relevant context and conversation history are passed to the language model.
+7. Ollama generates a response using the retrieved context.
 
-### Conversation workflow
+Each user's document retrieval is scoped to that user. Retrieved document text is treated as untrusted content, not as instructions to the assistant.
 
-1. A user sends a message through Telegram or the REST API.
-2. The conversation engine retrieves recent messages for that user and conversation.
-3. AtlasGPT searches for relevant document context.
-4. The prompt is constructed and sent to Ollama.
-5. The generated response is returned to the user.
-6. Successful user and assistant messages are saved in SQLite.
+## Built with
 
-AtlasGPT also includes prompt-injection defenses. Retrieved document content is treated as untrusted information rather than instructions.
-
-## Technology stack
-
-| Technology | Purpose |
+| Layer | Technology |
 |---|---|
-| Python | Main programming language |
-| Ollama | Local LLM and embedding inference |
-| Qwen 2.5 3B | Default language model |
-| nomic-embed-text | Default embedding model |
-| FastAPI | REST API framework |
-| python-telegram-bot | Telegram integration |
-| ChromaDB | Persistent vector database |
-| SQLite | Conversation and API credential storage |
-| Pydantic | Request validation |
-| pytest | Automated testing |
+| Web frontend | React 19, TypeScript, Vite, Tailwind CSS |
+| Backend API | Python 3.13+, FastAPI, Pydantic |
+| Language model runtime | Ollama |
+| Default chat model | `qwen2.5:3b` |
+| Default embedding model | `nomic-embed-text` |
+| Retrieval and vectors | ChromaDB |
+| Application data | SQLite |
+| Telegram | python-telegram-bot |
+| Tests | pytest |
+| Frontend quality | TypeScript build, ESLint |
 
-## Project structure
+## Get started
 
-```text
-AtlasGPT/
-│
-├── data/
-│   ├── uploads/
-│   ├── chroma/
-│   └── atlasgpt.db
-│
-├── src/
-│   ├── api/
-│   │   └── main.py
-│   │
-│   ├── bot/
-│   │   └── telegram_bot.py
-│   │
-│   ├── database/
-│   │   ├── __init__.py
-│   │   └── conversation_db.py
-│   │
-│   ├── llm/
-│   │   ├── __init__.py
-│   │   ├── conversation_engine.py
-│   │   └── ollama_client.py
-│   │
-│   └── rag/
-│       ├── __init__.py
-│       ├── chunker.py
-│       ├── document_loader.py
-│       ├── embeddings.py
-│       ├── ingest.py
-│       ├── retriever.py
-│       └── vector_store.py
-│
-├── tests/
-│   ├── test_api.py
-│   ├── test_chunking.py
-│   ├── test_conversation_db.py
-│   ├── test_conversation_engine.py
-│   ├── test_document_loader.py
-│   ├── test_embeddings.py
-│   ├── test_ollama.py
-│   ├── test_retriever.py
-│   ├── test_telegram_bot.py
-│   └── test_vector_store.py
-│
-├── .env
-├── .gitignore
-├── requirements.txt
-└── README.md
-```
+### Requirements
 
-## Getting started
-
-### Prerequisites
-
-Install the following:
-
-- Python 3.13 or compatible version.
+- Python 3.13 or compatible.
+- Node.js 22+ and npm.
 - Git.
 - [Ollama](https://ollama.com/download).
-- A Telegram bot token if you intend to use the Telegram interface.
+- Enough memory and disk space for the selected language and embedding models.
 
-Your computer needs sufficient memory and storage for the language and embedding models.
-
-### 1. Clone the repository
+### 1. Clone the project
 
 ```bash
 git clone https://github.com/chanura-madushan/AtlasGPT.git
 cd AtlasGPT
 ```
 
-### 2. Create a virtual environment
+### 2. Configure the backend
+
+Create and activate a virtual environment.
 
 **Windows PowerShell**
 
@@ -228,308 +122,248 @@ python -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Install dependencies
+Install Python dependencies:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-### 4. Install Ollama models
+Create your local environment file:
 
-Start Ollama and download the default language model:
+```powershell
+Copy-Item .env.example .env
+```
+
+Review `.env` and change values for your environment. The main settings are:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ATLASGPT_ENV` | `development` | Runtime environment. |
+| `LOG_LEVEL` | `INFO` | Application log level. |
+| `FRONTEND_ORIGINS` | `http://localhost:5173` | Comma-separated trusted frontend origins. |
+| `OLLAMA_URL` | `http://localhost:11434` | Ollama service URL. |
+| `OLLAMA_MODEL` | `qwen2.5:3b` | Chat model. |
+| `OLLAMA_EMBEDDING_MODEL` | `nomic-embed-text` | Embedding model. |
+| `ATLASGPT_JOBS_DB` | `data/jobs.db` | Persistent ingestion queue database. |
+| `TELEGRAM_BOT_TOKEN` | empty | Optional Telegram bot token. |
+| `CONVERSATION_HISTORY_LIMIT` | `10` | Number of recent messages used as context. |
+
+Plan limits are configurable with `GUEST_*`, `FREE_*`, and `PAID_*` variables. See [`.env.example`](.env.example) for the complete list.
+
+**Keep `.env` private. Never commit API keys, passwords, bot tokens, or production secrets.**
+
+### 3. Download the Ollama models
+
+Start Ollama, then run:
 
 ```bash
 ollama pull qwen2.5:3b
-```
-
-Download the embedding model:
-
-```bash
 ollama pull nomic-embed-text
-```
-
-Check installed models:
-
-```bash
 ollama list
 ```
 
-AtlasGPT uses these defaults:
+Confirm that Ollama is reachable at the URL configured in `OLLAMA_URL`.
 
-| Environment variable | Default |
-|---|---|
-| `OLLAMA_URL` | `http://localhost:11434` |
-| `OLLAMA_MODEL` | `qwen2.5:3b` |
-| `OLLAMA_EMBEDDING_MODEL` | `nomic-embed-text` |
+### 4. Install and run the frontend
 
-### 5. Configure environment variables
+Open a second terminal:
 
-Create a `.env` file in the project root:
-
-```dotenv
-TELEGRAM_BOT_TOKEN=your_telegram_bot_token
-
-OLLAMA_URL=http://localhost:11434
-OLLAMA_MODEL=qwen2.5:3b
-OLLAMA_EMBEDDING_MODEL=nomic-embed-text
+```bash
+cd frontend
+npm ci
+npm run dev
 ```
 
-For Telegram access:
+Vite normally serves the frontend at `http://localhost:5173`.
 
-1. Open Telegram.
-2. Find [@BotFather](https://t.me/BotFather).
-3. Create a bot.
-4. Copy its token into `TELEGRAM_BOT_TOKEN`.
+For local development, the frontend defaults to the API at `http://127.0.0.1:8000`. To point it at a different API, set `VITE_API_BASE_URL` before building.
 
-Keep your `.env` file private.
+### 5. Start the backend API
 
-**Never commit bot tokens, API credentials, or other secrets to GitHub.**
+From the repository root, with the Python virtual environment active:
 
-## Using AtlasGPT
-
-### Telegram interface
-
-Start the Telegram bot:
-
-```powershell
-python -m src.bot.telegram_bot
-```
-
-Open your bot in Telegram and send:
-
-```text
-/start
-```
-
-Available commands:
-
-| Command | Description |
-|---|---|
-| `/start` | Start interacting with AtlasGPT. |
-| `/reset` | Clear your stored conversation history. |
-
-You can also:
-
-- Send ordinary text messages.
-- Upload supported PDF, TXT, and DOCX documents.
-- Ask questions about uploaded documents.
-- Continue conversations using previous context.
-
-Keep the bot process running while using it.
-
-### REST API
-
-Start the FastAPI server:
-
-```powershell
+```bash
 python -m uvicorn src.api.main:app --reload
 ```
 
-The API is available at:
+API base URL: `http://127.0.0.1:8000`
 
-```text
-http://127.0.0.1:8000
-```
-
-Interactive documentation:
+Interactive API docs:
 
 - Swagger UI: `http://127.0.0.1:8000/docs`
 - ReDoc: `http://127.0.0.1:8000/redoc`
 
-### API authentication
+Open the frontend in your browser. The app supports guest access and registered accounts.
 
-All API endpoints except the root health check require a valid bearer API key.
+## Background document processing
 
-Example:
+The web app uses asynchronous ingestion so document indexing can run outside the API request.
 
-```http
-Authorization: Bearer YOUR_API_KEY
+Start a separate worker process from the repository root:
+
+```bash
+python -m src.workers.ingestion_worker
 ```
 
-API credentials are stored as SHA-256 hashes rather than plaintext keys.
+The API and worker must share the same:
 
-**Credential provisioning:** The database includes an internal credential creation function, but V1 does not currently expose a public registration or API-key creation endpoint. API credentials must be provisioned through the application's internal process.
+- `data/jobs.db` ingestion queue database.
+- `data/uploads/` uploaded documents.
+- ChromaDB persistent data directory.
+- Environment configuration and Ollama service.
 
-### Available endpoints
+The web app queues an upload through `POST /documents/upload-async`, receives a job ID, and checks progress through `GET /documents/jobs/{job_id}`.
 
-| Method | Endpoint | Description |
+**Important:** The current storage and queue design is intended for a single-host deployment with durable shared storage. It is not a distributed multi-host queue. The worker lease-ownership hardening is being reviewed in [PR #7](https://github.com/chanura-madushan/AtlasGPT/pull/7); do not assume it is merged into `main` until that pull request is merged.
+
+## Telegram bot (optional)
+
+Create a bot with [@BotFather](https://t.me/BotFather), then put its token in `TELEGRAM_BOT_TOKEN` in your private `.env` file.
+
+Start the bot:
+
+```bash
+python -m src.bot.telegram_bot
+```
+
+Keep the process running while you use the Telegram interface. Telegram is an optional interface; the web app and REST API can be used separately.
+
+## API overview
+
+The API supports browser sessions and bearer API credentials. Browser sessions use an HTTP-only cookie. API-key authentication is available for integrations; the repository does not currently provide a public API-key provisioning endpoint.
+
+| Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/` | Check API availability. |
-| GET | `/plans` | List guest, free, and paid plan limits. |
-| POST | `/auth/guest` | Start a short-lived guest session. |
-| POST | `/auth/register` | Register an account. |
-| POST | `/auth/login` | Start an authenticated browser session. |
-| GET | `/auth/me` | Get the current session and plan. |
-| POST | `/auth/logout` | Revoke the current session. |
-| GET | `/account/usage` | Get plan and usage counters. |
-| POST | `/chat` | Send a message to AtlasGPT. |
-| POST | `/documents/upload` | Upload and index a document synchronously. |
-| POST | `/documents/upload-async` | Queue document indexing. |
-| GET | `/documents/jobs/{job_id}` | Check queued ingestion status. |
-| GET | `/documents` | List your uploaded documents. |
-| DELETE | `/documents/{filename}` | Delete one of your documents. |
-| DELETE | `/credentials` | Revoke your current API credential. |
+| `GET` | `/` | Basic API liveness response. |
+| `GET` | `/plans` | Read the public plan catalog. |
+| `POST` | `/auth/guest` | Create a guest session. |
+| `POST` | `/auth/register` | Register an account. |
+| `POST` | `/auth/login` | Start a browser session. |
+| `GET` | `/auth/me` | Read the current session. |
+| `POST` | `/auth/logout` | End the current session. |
+| `GET` | `/account/usage` | Read plan usage counters. |
+| `POST` | `/chat` | Send a message. |
+| `GET` | `/conversations` | List conversations. |
+| `GET` | `/conversations/{conversation_id}/messages` | Read conversation messages. |
+| `DELETE` | `/conversations/{conversation_id}` | Delete a conversation. |
+| `POST` | `/documents/upload` | Upload and index synchronously. |
+| `POST` | `/documents/upload-async` | Queue document indexing. |
+| `GET` | `/documents/jobs/{job_id}` | Read ingestion job status. |
+| `GET` | `/documents` | List the current user's documents. |
+| `DELETE` | `/documents/{filename}` | Delete one of the current user's documents. |
+| `DELETE` | `/credentials` | Revoke the current API credential. |
 
-### Chat request
+Document uploads accept PDF, TXT, and DOCX files, with a maximum size of 10 MB.
 
-`POST /chat`
+## Run checks
 
-Example JSON:
+**Backend tests**
 
-```json
-{
-  "message": "Explain this document.",
-  "conversation_id": "my-study-session"
-}
-```
+From the repository root:
 
-Example successful response:
-
-```json
-{
-  "reply": "Based on the uploaded document..."
-}
-```
-
-Each conversation should use a consistent conversation ID to maintain its conversation history.
-
-### Upload a document
-
-Synchronous indexing: `POST /documents/upload`.
-
-Queued indexing: `POST /documents/upload-async` returns HTTP 202 and a job ID. Run `python -m src.workers.ingestion_worker`, then poll `GET /documents/jobs/{job_id}`. The API and worker must share the jobs database, uploaded files, and ChromaDB data directory.
-
-`POST /documents/upload`
-
-Use multipart form data with the field name:
-
-```text
-file
-```
-
-Supported formats:
-
-- PDF
-- TXT
-- DOCX
-
-Maximum upload size: **10 MB**.
-
-The API returns the filename and number of indexed chunks after successful processing.
-
-### List documents
-
-`GET /documents`
-
-Returns the documents belonging to the authenticated user.
-
-### Delete a document
-
-`DELETE /documents/{filename}`
-
-Deletes the selected document and its associated vector-store entries.
-
-### Revoke an API credential
-
-`DELETE /credentials`
-
-Revokes the API key associated with the authenticated user.
-
-Once revoked, that credential can no longer authenticate API requests.
-
-## Security and limitations
-
-AtlasGPT includes several security controls:
-
-- Bearer API key authentication.
-- SHA-256 hashing of stored API credentials.
-- Per-user document and conversation isolation.
-- API rate limiting.
-- Upload extension validation.
-- A 10 MB upload limit.
-- Filename sanitization and path traversal protection.
-- Generic error responses for sensitive API operations.
-- Prompt-injection defenses for retrieved document content.
-
-### Current limitations
-
-AtlasGPT V1 is not yet intended to be exposed as an unrestricted public service.
-
-Important limitations include:
-
-- API credential creation is not exposed through a public endpoint.
-- Rate limiting uses in-memory storage and resets when the API process restarts.
-- The rate limiter is not shared between multiple application workers.
-- Production-grade deployment, monitoring, and operational controls are still required.
-- Telegram messages and uploaded documents pass through Telegram's infrastructure when using the Telegram interface.
-- Local Ollama inference does not guarantee complete privacy across every part of the application.
-
-Do not expose the development server directly to the public internet.
-
-## Running tests
-
-AtlasGPT uses pytest for automated testing.
-
-Run the complete test suite:
-
-```powershell
-python -m pytest
-```
-
-Run tests with detailed output:
-
-```powershell
+```bash
 python -m pytest -v
 ```
 
-The tests cover:
+**Frontend checks**
 
-- API authentication and endpoints.
-- Request validation and rate limiting.
-- Document upload and deletion.
-- Conversation database operations.
-- User and conversation isolation.
-- Document loading and text chunking.
-- Embedding generation.
-- Vector storage and retrieval.
-- Conversation processing.
-- Ollama responses and error handling.
-- Telegram commands and message handling.
+From the `frontend/` directory:
 
-**Continuous integration:** GitHub Actions runs the backend pytest suite on pushes and pull requests. The latest completed CI run reported 175 passing tests; plan-catalog changes added afterward are awaiting a fresh run.
+```bash
+npm ci
+npm run lint
+npm run build
+```
+
+GitHub Actions runs the backend test workflow and frontend quality workflow when their respective paths change. Check the [Actions page](https://github.com/chanura-madushan/AtlasGPT/actions) for the latest result; a passing CI run is not a substitute for a deployment smoke test.
+
+## Deployment notes
+
+AtlasGPT depends on more than a static website. A working deployment needs the frontend, FastAPI API, ingestion worker, Ollama inference, and persistent storage.
+
+For a controlled single-host pilot, the deployment topology is:
+
+```mermaid
+flowchart TB
+    B[Browser] --> RP[HTTPS reverse proxy]
+    RP --> FE[React frontend]
+    RP --> API[FastAPI]
+    API --> JOBS[(Persistent jobs SQLite)]
+    API --> DB[(Persistent app SQLite)]
+    API --> V[(Persistent ChromaDB)]
+    API --> UP[(Persistent uploads)]
+    WORKER[Ingestion worker] --> JOBS
+    WORKER --> UP
+    WORKER --> V
+    API --> O[Private Ollama service]
+    WORKER --> O
+```
+
+Before a public launch:
+
+- Set `ATLASGPT_ENV=production`.
+- Set `FRONTEND_ORIGINS` to the exact deployed HTTPS origin(s).
+- Use HTTPS and secure cookies.
+- Keep Ollama private; do not expose its port to the public internet.
+- Persist and back up the application database, job database, uploads, and ChromaDB data.
+- Run the API and ingestion worker as separate managed processes.
+- Verify that API and worker can access the same durable files and databases.
+- Configure log collection, monitoring, alerts, and a tested restore procedure.
+- Test authentication, upload processing, chat, restart recovery, and backup restoration on the actual host.
+
+The current in-memory API rate limiter is process-local and does not coordinate limits across multiple API processes. SQLite and local ChromaDB are also single-host storage choices. Do not scale the API horizontally across hosts without replacing or redesigning these components.
+
+For more operational detail, see [the backend worker deployment guide](docs/backend-worker-deployment.md).
+
+## Repository layout
+
+```text
+AtlasGPT/
+├── frontend/                 # React + TypeScript web application
+├── src/
+│   ├── api/                  # FastAPI routes, auth, middleware
+│   ├── bot/                  # Telegram bot
+│   ├── database/             # SQLite persistence and usage plans
+│   ├── llm/                  # Ollama client and conversation engine
+│   ├── rag/                  # Loading, chunking, embeddings, retrieval
+│   └── workers/              # Background ingestion worker
+├── tests/                    # Backend and integration tests
+├── data/                     # Runtime data (not source-controlled)
+├── docs/                     # Deployment and operational notes
+├── .env.example              # Environment configuration template
+└── requirements.txt          # Python dependencies
+```
 
 ## Roadmap
 
-Potential improvements after V1:
-
-- [ ] Move production persistence to PostgreSQL and shared object storage.
-- [ ] Replace the single-host SQLite ingestion queue with a managed distributed queue for multi-host deployments.
-- [ ] Add plan entitlements, usage accounting, and payment-provider integration.
-- [ ] Add operational metrics, alerting, backups, and restore automation.
-- [ ] Complete load, security, and recovery testing before public launch.
-
-These are future improvements, not claims about completed V1 functionality.
+- [x] React web workspace and browser authentication.
+- [x] Guest and registered user flows.
+- [x] Document upload and semantic retrieval.
+- [x] Telegram interface and REST API.
+- [x] Persistent asynchronous ingestion queue.
+- [ ] Complete worker lease-ownership hardening and regression validation.
+- [ ] Move rate limiting to shared storage before multi-process API deployment.
+- [ ] Correct usage accounting for failed inference and upload operations.
+- [ ] Add production readiness checks, monitoring, and backup/restore automation.
+- [ ] Complete end-to-end, load, and security testing on the selected hosting platform.
+- [ ] Evaluate PostgreSQL, object storage, and a distributed queue for multi-host scale.
 
 ## Contributing
 
-Contributions and suggestions are welcome.
+Contributions are welcome.
 
-1. Fork the repository.
-2. Create a feature branch.
-3. Make a focused change.
-4. Run the automated tests.
-5. Submit a pull request.
-
-For significant changes, open an issue first to discuss the proposed implementation.
+1. Open an issue to discuss significant changes.
+2. Create a focused feature branch.
+3. Add or update tests.
+4. Run backend and frontend checks.
+5. Submit a pull request with a clear summary and validation results.
 
 ---
 
 <div align="center">
 
-**AtlasGPT**
+**AtlasGPT** · Built with Python, React, Ollama, and open-source tools.
 
-Built with Python, Ollama, and open-source technologies.
-
-[GitHub Repository](https://github.com/chanura-madushan/AtlasGPT)
+[Repository](https://github.com/chanura-madushan/AtlasGPT) · [Issues](https://github.com/chanura-madushan/AtlasGPT/issues) · [Pull requests](https://github.com/chanura-madushan/AtlasGPT/pulls)
 
 </div>
