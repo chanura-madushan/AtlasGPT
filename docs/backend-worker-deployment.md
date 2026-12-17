@@ -36,7 +36,7 @@ The API and worker must share:
 - The same uploaded-files directory.
 - The same ChromaDB persistent data directory.
 
-Do not run the worker in an isolated container without shared persistent storage. A worker lease is recovered after 15 minutes if a process exits while holding a job. Failed jobs are retried up to three attempts.
+Do not run the worker in an isolated container without shared persistent storage. The worker claims each job with a unique ownership token and renews its 15-minute lease while indexing. A stale worker cannot complete or fail a job after another worker has reclaimed it. If a process exits, the lease expires and the job is recovered. Failed jobs are retried up to three attempts.
 
 ## Current deployment boundary
 
