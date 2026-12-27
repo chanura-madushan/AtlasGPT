@@ -1,6 +1,6 @@
-
-from src.rag.embeddings import embed_texts
-from src.rag.vector_store import search_documents
+"""Python compatibility facade; query embedding and retrieval run in .NET."""
+import os
+import requests
 
 
 def retrieve_context(
@@ -9,30 +9,28 @@ def retrieve_context(
     n_results: int = 3,
     source: str | list[str] | None = None,
 ) -> list[dict]:
-    """Retrieve relevant document chunks belonging to one user."""
-
     if not question.strip():
         raise ValueError("question cannot be blank.")
-
     if user_id <= 0:
         raise ValueError("user_id must be greater than zero.")
-
     if n_results <= 0:
         raise ValueError("n_results must be greater than zero.")
-
-    embeddings = embed_texts([question])
-
-    if not embeddings:
-        raise ValueError("No embedding was returned for the question.")
-
-    query_embedding = embeddings[0]
-
-    if not isinstance(query_embedding, list) or not query_embedding:
-        raise ValueError("The question embedding is invalid.")
-
-    return search_documents(
-        query_embedding,
-        user_id=user_id,
-        n_results=n_results,
-        source=source,
-    )
+    base = os.getenv("ATLASGPT_DOTNET_RAG_URL", "http://127.0.0.1:8090").rstrip("/")
+    token = os.getenv("ATLASGPT_INTERNAL_TOKEN", "")
+    if not token:
+        raise RuntimeError("ATLASGPT_INTERNAL_TOKEN must be configured.")
+    sources = [source] if isinstance(source, str) else (source or [])
+    try:
+        response = requests.post(
+            f"{base}/retrieve",
+            json={"question": question, "userId": user_id, "nResults": n_results, "source": sources},
+            headers={"X-Atlas-Internal-Token": token},
+            timeout=(5, 120),
+        )
+        response.raise_for_status()
+        return response.json()
+    except requests.RequestException as exc:
+        raise RuntimeError(
+            "The .NET RAG service is unavailable or retrieval failed. "
+            "Start rag-dotnet and the Chroma adapter, then retry."
+        ) from exc
