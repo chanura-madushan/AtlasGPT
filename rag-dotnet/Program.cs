@@ -1,8 +1,8 @@
 using AtlasRag;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddHttpClient<OllamaClient>();
-builder.Services.AddHttpClient<ChromaAdapterClient>();
+builder.Services.AddHttpClient<OllamaClient>(client => client.Timeout = TimeSpan.FromMinutes(3));
+builder.Services.AddHttpClient<ChromaAdapterClient>(client => client.Timeout = TimeSpan.FromMinutes(15));
 builder.Services.AddScoped<DocumentPipeline>();
 
 var app = builder.Build();
