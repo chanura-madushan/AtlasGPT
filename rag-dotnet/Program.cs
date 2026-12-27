@@ -1,4 +1,5 @@
 using AtlasRag;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHttpClient<OllamaClient>(client => client.Timeout = TimeSpan.FromMinutes(3));
@@ -41,3 +42,8 @@ app.Run("http://127.0.0.1:8090");
 public sealed record IngestRequest(string FilePath, int UserId);
 public sealed record RetrieveRequest(string Question, int UserId, int NResults = 3, string[]? Source = null);
 public sealed record ChunkRecord(string Text, int? Page);
+public sealed record RetrievedChunk(
+    string Text,
+    string Source,
+    double Distance,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Page);
